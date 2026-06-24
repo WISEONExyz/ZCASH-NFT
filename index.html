@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIELDED — Private NFT Marketplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --void: #080A0F;
+      --void-2: #0D1018;
+      --void-3: #12151E;
+      --indigo: #1A1F3C;
+      --indigo-2: #252C52;
+      --gold: #F4B731;
+      --gold-dim: #C4921F;
+      --frost: #E8EDF5;
+      --slate: #6B7A99;
+      --slate-2: #4A566E;
+      --line: rgba(244,183,49,0.12);
+      --line-2: rgba(232,237,245,0.06);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--void);
+      color: var(--frost);
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* LAYOUT */
+    .app { display: flex; min-height: 100vh; }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0;
+      width: 64px;
+      height: 100vh;
+      background: var(--void-2);
+      border-right: 1px solid var(--line-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 0;
+      z-index: 100;
+      transition: width 220ms cubic-bezier(0.4,0,0.2,1);
+    }
+    nav.open { width: 220px; }
+    nav .logo {
+      width: 36px; height: 36px;
+      flex-shrink: 0;
+      margin-bottom: 2rem;
+    }
+    nav .logo svg { width: 36px; height: 36px; }
+    nav .nav-items { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 0 10px; }
+    nav a, nav button.nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: none;
+      background: none;
+      color: var(--slate);
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: color 150ms, background 150ms;
+      width: 100%;
+      text-align: left;
+    }
+    nav a:hover, nav button.nav-link:hover { color: var(--frost); background: var(--line-2); }
+    nav a.active, nav button.nav-link.active { color: var(--gold); background: rgba(244,183,49,0.08); }
+    nav .nav-icon {
+      width: 20px; height: 20px;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    nav .nav-icon svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    nav .nav-label { opacity: 0; transition: opacity 180ms; font-weight: 400; }
+    nav.open .nav-label { opacity: 1; }
+    nav .toggle-btn {
+      margin-top: auto;
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--line-2);
+      background: none;
+      color: var(--slate);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: color 150ms, border-color 150ms;
+      flex-shrink: 0;
+    }
+    nav .toggle-btn:hover { color: var(--frost); border-color: var(--line); }
+    nav .toggle-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; }
+
+    /* MAIN */
+    main {
+      margin-left: 64px;
+      flex: 1;
+      transition: margin-left 220ms cubic-bezier(0.4,0,0.2,1);
+    }
+    main.nav-open { margin-left: 220px; }
+
+    /* HERO */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4rem 4rem 4rem 4rem;
+      overflow: hidden;
+    }
+    .shield-bg {
+      position: absolute;
+      right: -120px; top: 50%;
+      transform: translateY(-50%);
+      width: 600px; height: 700px;
+      opacity: 0.035;
+      pointer-events: none;
+      animation: shield-breathe 6s ease-in-out infinite;
+    }
+    @keyframes shield-breathe {
+      0%,100% { opacity: 0.035; transform: translateY(-50%) scale(1); }
+      50% { opacity: 0.055; transform: translateY(-50%) scale(1.02); }
+    }
+    .hero-eyebrow {
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      display: block;
+      width: 32px; height: 1px;
+      background: var(--gold);
+    }
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(3.5rem, 8vw, 7rem);
+      font-weight: 800;
+      line-height: 0.9;
+      letter-spacing: -0.03em;
+      color: var(--frost);
+      margin-bottom: 1.5rem;
+    }
+    .hero h1 .accent { color: var(--gold); }
+    .hero-sub {
+      font-size: 0.82rem;
+      line-height: 1.8;
+      color: var(--slate);
+      max-width: 480px;
+      margin-bottom: 3rem;
+    }
+    .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0.85rem 1.75rem;
+      background: var(--gold);
+      color: var(--void);
+      border: none;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 150ms, transform 100ms;
+    }
+    .btn-primary:hover { background: #ffc843; transform: translateY(-1px); }
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0.85rem 1.75rem;
+      background: none;
+      color: var(--slate);
+      border: 1px solid var(--line-2);
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 150ms, border-color 150ms;
+    }
+    .btn-ghost:hover { color: var(--frost); border-color: rgba(232,237,245,0.2); }
+
+    /* STATS BAR */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--line-2);
+      border-bottom: 1px solid var(--line-2);
+      margin: 0 4rem;
+    }
+    .stat-item {
+      padding: 2rem 2rem;
+      border-right: 1px solid var(--line-2);
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--frost);
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+    .stat-value .unit { font-size: 1rem; color: var(--gold); margin-left: 4px; }
+    .stat-label { font-size: 0.68rem; color: var(--slate); letter-spacing: 0.12em; text-transform: uppercase; }
+
+    /* ABOUT SECTION */
+    .section { padding: 6rem 4rem; }
+    .section-label {
+      font-size: 0.66rem;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 3rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+    .about-headline {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.8rem, 3vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--frost);
+    }
+    .about-body { font-size: 0.8rem; line-height: 2; color: var(--slate); margin-top: 1.5rem; }
+    .about-body p + p { margin-top: 1rem; }
+
+    /* PILLARS */
+    .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line-2); border: 1px solid var(--line-2); margin-top: 5rem; }
+    .pillar {
+      background: var(--void);
+      padding: 2.5rem 2rem;
+      transition: background 200ms;
+    }
+    .pillar:hover { background: var(--void-3); }
+    .pillar-num {
+      font-size: 0.65rem;
+      color: var(--gold);
+      letter-spacing: 0.15em;
+      margin-bottom: 1.25rem;
+    }
+    .pillar-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--frost);
+      margin-bottom: 0.75rem;
+    }
+    .pillar-body { font-size: 0.75rem; line-height: 1.8; color: var(--slate); }
+
+    /* HOW IT WORKS */
+    .steps { display: flex; flex-direction: column; gap: 0; }
+    .step {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 1.5rem;
+      padding: 2rem 0;
+      border-bottom: 1px solid var(--line-2);
+    }
+    .step:last-child { border-bottom: none; }
+    .step-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--indigo-2);
+      line-height: 1;
+      padding-top: 4px;
+    }
+    .step-content {}
+    .step-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--frost);
+      margin-bottom: 0.5rem;
+    }
+    .step-body { font-size: 0.75rem; line-height: 1.8; color: var(--slate); }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--line-2);
+      padding: 3rem 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+    .footer-brand {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--frost);
+    }
+    .footer-note { font-size: 0.7rem; color: var(--slate); }
+    .footer-links { display: flex; gap: 2rem; }
+    .footer-links a {
+      font-size: 0.72rem;
+      color: var(--slate);
+      text-decoration: none;
+      letter-spacing: 0.08em;
+      transition: color 150ms;
+    }
+    .footer-links a:hover { color: var(--gold); }
+
+    @media (max-width: 900px) {
+      .hero { padding: 3rem 2rem; }
+      .stats-bar { margin: 0 2rem; grid-template-columns: 1fr; }
+      .stat-item { border-right: none; border-bottom: 1px solid var(--line-2); }
+      .stat-item:last-child { border-bottom: none; }
+      .section { padding: 4rem 2rem; }
+      .two-col { grid-template-columns: 1fr; gap: 2rem; }
+      .pillars { grid-template-columns: 1fr; }
+      footer { flex-direction: column; align-items: flex-start; padding: 3rem 2rem; }
+    }
+    @media (max-width: 600px) {
+      main { margin-left: 0; }
+      nav { transform: translateX(-100%); }
+      nav.open { transform: translateX(0); width: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav id="sidenav">
+      <div class="logo">
+        <svg viewBox="0 0 36 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5" fill="rgba(244,183,49,0.06)"/>
+          <path d="M12 20L16 24L24 16" stroke="#F4B731" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="nav-items">
+        <a href="/" class="active">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </span>
+          <span class="nav-label">Home</span>
+        </a>
+        <a href="/mint.html">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          </span>
+          <span class="nav-label">Mint</span>
+        </a>
+        <a href="/gallery.html">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </span>
+          <span class="nav-label">Gallery</span>
+        </a>
+        <a href="/marketplace.html">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+          </span>
+          <span class="nav-label">Marketplace</span>
+        </a>
+        <a href="/my-collection.html">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <span class="nav-label">My Vault</span>
+        </a>
+      </div>
+      <button class="toggle-btn" id="navToggle" aria-label="Toggle navigation">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </nav>
+
+    <main id="mainContent">
+      <section class="hero">
+        <!-- Shield watermark -->
+        <svg class="shield-bg" viewBox="0 0 600 700" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M300 20L560 120V340C560 500 440 640 300 680C160 640 40 500 40 340V120L300 20Z" stroke="#F4B731" stroke-width="2" fill="rgba(244,183,49,0.03)"/>
+          <path d="M300 80L500 160V340C500 460 410 570 300 600C190 570 100 460 100 340V160L300 80Z" stroke="#F4B731" stroke-width="1" fill="none"/>
+          <path d="M180 340L260 420L420 260" stroke="#F4B731" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        <p class="hero-eyebrow">Zcash Private NFT Collection</p>
+        <h1>
+          SHIELD<span class="accent">ED</span>
+        </h1>
+        <p class="hero-sub">
+          Generative art verified by shielded Zcash transactions. Ownership without identity. Provenance without exposure. Each piece anchored to an encrypted on-chain proof.
+        </p>
+        <div class="hero-actions">
+          <a href="/mint.html" class="btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            Mint a token
+          </a>
+          <a href="/gallery.html" class="btn-ghost">View gallery</a>
+        </div>
+      </section>
+
+      <div class="stats-bar">
+        <div class="stat-item">
+          <div class="stat-value" id="statMinted">—</div>
+          <div class="stat-label">Tokens minted</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">0.15<span class="unit">ZEC</span></div>
+          <div class="stat-label">Mint price</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">∞</div>
+          <div class="stat-label">Unique seeds possible</div>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-label">About SHIELDED</div>
+        <div class="two-col">
+          <div>
+            <h2 class="about-headline">Art that cannot be traced back to you.</h2>
+            <div class="about-body">
+              <p>SHIELDED is a generative art collection using Zcash shielded transactions as its proof-of-ownership layer. Every mint event is anchored to an encrypted on-chain record — verifiable without revealing wallet balances, transaction history, or personal identity.</p>
+              <p>Ownership is controlled by a collector alias and private key — no wallet addresses exposed in public proof data. The blockchain confirms the mint. You decide who knows you own it.</p>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="section-label" style="margin-bottom:1.5rem;">How to mint</div>
+            <div class="step">
+              <div class="step-num">01</div>
+              <div class="step-content">
+                <div class="step-title">Create mint order</div>
+                <div class="step-body">Choose your alias. A unique token slot is reserved for you with a locked art seed and exact ZEC amount.</div>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">02</div>
+              <div class="step-content">
+                <div class="step-title">Pay via shielded ZEC</div>
+                <div class="step-body">Send the exact amount to the treasury address. Use the QR code or copy the address directly into your wallet.</div>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">03</div>
+              <div class="step-content">
+                <div class="step-title">Submit transaction ID</div>
+                <div class="step-body">Paste your transaction hash. Admin verifies payment and approves your mint.</div>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">04</div>
+              <div class="step-content">
+                <div class="step-title">Token proof issued</div>
+                <div class="step-body">Your signed certificate is generated. The generative artwork renders deterministically from your unique mint seed.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pillars">
+          <div class="pillar">
+            <div class="pillar-num">// PRIVACY</div>
+            <div class="pillar-title">Shielded by default</div>
+            <div class="pillar-body">Zcash's zero-knowledge cryptography means payment proof exists without exposing balances, sender, or receiver to the public chain.</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">// PROOF</div>
+            <div class="pillar-title">On-chain provenance</div>
+            <div class="pillar-body">Every token carries a platform-signed certificate — a tamper-proof record of the mint event, transaction hash, and art seed.</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">// PERMANENCE</div>
+            <div class="pillar-title">Deterministic art</div>
+            <div class="pillar-body">Each artwork renders identically forever from its seed. No IPFS dependency for the generative output — your seed is the artwork.</div>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <div>
+          <div class="footer-brand">SHIELDED</div>
+          <div class="footer-note" style="margin-top:4px;">Private generative art on Zcash</div>
+        </div>
+        <div class="footer-links">
+          <a href="/mint.html">Mint</a>
+          <a href="/gallery.html">Gallery</a>
+          <a href="/marketplace.html">Market</a>
+          <a href="/admin.html">Admin</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const nav = document.getElementById('sidenav');
+    const main = document.getElementById('mainContent');
+    const toggle = document.getElementById('navToggle');
+    toggle.addEventListener('click', () => {
+      nav.classList.toggle('open');
+      main.classList.toggle('nav-open');
+    });
+
+    fetch('/api/mints/next-config')
+      .then(r => r.json())
+      .then(d => {
+        document.getElementById('statMinted').textContent = d.mintedCount ?? '0';
+      })
+      .catch(() => {
+        document.getElementById('statMinted').textContent = '0';
+      });
+  </script>
+</body>
+</html>

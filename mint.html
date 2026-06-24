@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIELDED — Mint</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/base.css" />
+  <style>
+    .mint-layout {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 0;
+      min-height: calc(100vh - 64px);
+    }
+    .mint-left {
+      padding: 3rem;
+      border-right: 1px solid var(--line-2);
+    }
+    .mint-right {
+      padding: 3rem 2.5rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--void-2);
+    }
+    .tab-row {
+      display: flex;
+      gap: 0;
+      border: 1px solid var(--line-2);
+      border-radius: 8px;
+      padding: 4px;
+      margin-bottom: 2rem;
+      width: fit-content;
+    }
+    .tab-btn {
+      padding: 0.5rem 1.25rem;
+      border-radius: 5px;
+      border: none;
+      background: none;
+      color: var(--slate);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 150ms, color 150ms;
+    }
+    .tab-btn.active {
+      background: rgba(244,183,49,0.1);
+      color: var(--gold);
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Mint status line */
+    .mint-status {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.85rem 1.25rem;
+      background: var(--void-3);
+      border: 1px solid var(--line-2);
+      border-radius: 6px;
+      margin-bottom: 1.5rem;
+      font-size: 0.72rem;
+    }
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .status-text { color: var(--slate); }
+    .status-val { color: var(--gold); margin-left: auto; }
+
+    .art-preview {
+      width: 100%;
+      aspect-ratio: 1;
+      background: var(--void-3);
+      border: 1px solid var(--line-2);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .art-preview iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    .art-preview .art-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+    .art-placeholder svg { opacity: 0.15; }
+    .art-placeholder p { font-size: 0.7rem; color: var(--slate-2); }
+
+    .qr-block {
+      display: none;
+      background: var(--void-3);
+      border: 1px solid var(--line-2);
+      border-radius: 6px;
+      padding: 1.25rem;
+      margin: 1rem 0;
+      align-items: flex-start;
+      gap: 1.25rem;
+    }
+    .qr-block.show { display: flex; }
+    .qr-block img {
+      width: 100px; height: 100px;
+      background: white;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .qr-info { flex: 1; }
+    .qr-label { font-size: 0.65rem; color: var(--slate); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .qr-amount { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--gold); }
+    .qr-unit { font-size: 0.8rem; margin-left: 4px; }
+
+    .backup-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8,10,15,0.92);
+      z-index: 500;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .backup-overlay.active { display: flex; }
+    .backup-card {
+      background: var(--void-2);
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 2rem;
+      max-width: 560px;
+      width: 100%;
+    }
+    .backup-card h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 0.5rem;
+    }
+    .backup-card p { font-size: 0.75rem; color: var(--slate); margin-bottom: 1.5rem; line-height: 1.8; }
+    .check-row {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.6rem 0;
+      font-size: 0.75rem; color: var(--slate);
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] { width: auto; accent-color: var(--gold); }
+
+    @media (max-width: 900px) {
+      .mint-layout { grid-template-columns: 1fr; }
+      .mint-right { position: static; height: auto; border-top: 1px solid var(--line-2); }
+      .mint-left { padding: 2rem 1.5rem; }
+      .mint-right { padding: 2rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav id="sidenav">
+      <div class="logo">
+        <svg viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5" fill="rgba(244,183,49,0.06)"/><path d="M12 20L16 24L24 16" stroke="#F4B731" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="nav-items">
+        <a href="/"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="nav-label">Home</span></a>
+        <a href="/mint.html" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="nav-label">Mint</span></a>
+        <a href="/gallery.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span class="nav-label">Gallery</span></a>
+        <a href="/marketplace.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></span><span class="nav-label">Marketplace</span></a>
+        <a href="/my-collection.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">My Vault</span></a>
+      </div>
+      <button class="toggle-btn" id="navToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+    </nav>
+
+    <main id="mainContent">
+      <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
+        <div>
+          <div class="page-eyebrow">Mint</div>
+          <h1 class="page-title">Mint a Token</h1>
+          <p class="page-sub">Reserve your slot. Pay in ZEC. Receive your shielded proof.</p>
+        </div>
+        <div class="profile-wrap">
+          <button class="profile-btn" id="profileBtn">
+            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </button>
+          <div class="profile-popover" id="profilePopover">
+            <div class="row"><label>Alias</label><input id="loginAlias" placeholder="your_alias" /></div>
+            <div class="row"><label>Collector Key</label><input id="loginKey" type="password" placeholder="paste collector key" /></div>
+            <div class="grid-2" style="margin-top:0.5rem;">
+              <button class="btn-primary" id="loginBtn" style="width:100%;">Login</button>
+              <button class="btn-ghost" id="logoutBtn" style="width:100%;">Logout</button>
+            </div>
+            <p style="font-size:0.7rem;color:var(--slate);margin-top:0.75rem;" id="loginState">Not authenticated</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mint-layout">
+        <div class="mint-left">
+          <div class="tab-row">
+            <button class="tab-btn active" data-view="infoView">Info</button>
+            <button class="tab-btn" data-view="mintView">Mint</button>
+            <button class="tab-btn" data-view="proofView">Proof</button>
+          </div>
+
+          <!-- INFO VIEW -->
+          <div class="view active" id="infoView">
+            <div class="mint-status">
+              <div class="status-dot"></div>
+              <span class="status-text">Collection live</span>
+              <span class="status-val" id="nextArtId">Loading…</span>
+            </div>
+
+            <div style="margin-bottom:2rem;">
+              <h2 style="font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700;color:var(--frost);margin-bottom:1rem;">How minting works</h2>
+              <div style="display:flex;flex-direction:column;gap:0;">
+                <div style="display:grid;grid-template-columns:32px 1fr;gap:1rem;padding:1.25rem 0;border-bottom:1px solid var(--line-2);">
+                  <span style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--indigo-2);">1</span>
+                  <div><div style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:600;color:var(--frost);margin-bottom:0.3rem;">Create your order</div><div style="font-size:0.73rem;color:var(--slate);line-height:1.8;">Choose an alias. A token slot is reserved with your unique art seed and exact ZEC payment amount.</div></div>
+                </div>
+                <div style="display:grid;grid-template-columns:32px 1fr;gap:1rem;padding:1.25rem 0;border-bottom:1px solid var(--line-2);">
+                  <span style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--indigo-2);">2</span>
+                  <div><div style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:600;color:var(--frost);margin-bottom:0.3rem;">Send shielded ZEC</div><div style="font-size:0.73rem;color:var(--slate);line-height:1.8;">Pay the exact amount to the treasury address shown. Use the QR code with your Zcash wallet.</div></div>
+                </div>
+                <div style="display:grid;grid-template-columns:32px 1fr;gap:1rem;padding:1.25rem 0;border-bottom:1px solid var(--line-2);">
+                  <span style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--indigo-2);">3</span>
+                  <div><div style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:600;color:var(--frost);margin-bottom:0.3rem;">Submit transaction ID</div><div style="font-size:0.73rem;color:var(--slate);line-height:1.8;">Paste your txid. Admin reviews and approves the payment manually.</div></div>
+                </div>
+                <div style="display:grid;grid-template-columns:32px 1fr;gap:1rem;padding:1.25rem 0;">
+                  <span style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--indigo-2);">4</span>
+                  <div><div style="font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:600;color:var(--frost);margin-bottom:0.3rem;">Proof issued</div><div style="font-size:0.73rem;color:var(--slate);line-height:1.8;">Your signed certificate is generated. The generative art is rendered from your unique mint seed.</div></div>
+                </div>
+              </div>
+            </div>
+            <button class="btn-primary" onclick="document.querySelector('[data-view=mintView]').click()">
+              Start minting →
+            </button>
+          </div>
+
+          <!-- MINT VIEW -->
+          <div class="view" id="mintView">
+            <div class="row">
+              <label>Next token</label>
+              <input id="artIdDisplay" readonly placeholder="Loading…" />
+            </div>
+            <div class="row">
+              <label>Your alias</label>
+              <input id="buyerAlias" placeholder="collector_001" />
+            </div>
+            <div class="row">
+              <label>Collector key <span style="color:var(--slate-2);font-size:0.65rem;">(required for existing alias / leave blank for new)</span></label>
+              <input id="collectorKey" type="password" placeholder="paste key or leave blank for new alias" />
+            </div>
+            <div class="row">
+              <label>Locked metadata</label>
+              <textarea id="metadata" rows="5" readonly style="font-size:0.7rem;"></textarea>
+            </div>
+            <div class="row">
+              <button class="btn-primary" id="createMintBtn" style="width:100%;">Reserve mint slot →</button>
+            </div>
+            <div class="divider"></div>
+            <div class="row">
+              <label>Mint ID</label>
+              <input id="mintId" readonly placeholder="returned after reserve" />
+            </div>
+            <div class="row">
+              <label>Payment address</label>
+              <input id="payAddress" readonly placeholder="appears after reserve" />
+            </div>
+            <div class="qr-block" id="qrBlock">
+              <img id="payQr" alt="Payment QR" />
+              <div class="qr-info">
+                <div class="qr-label">Amount due</div>
+                <div class="qr-amount" id="payAmountDisplay">—<span class="qr-unit">ZEC</span></div>
+                <div style="font-size:0.67rem;color:var(--slate);margin-top:0.5rem;line-height:1.7;">Send exactly this amount.<br/>No more, no less.</div>
+              </div>
+            </div>
+            <div class="row">
+              <label>Transaction ID (txid)</label>
+              <input id="txHash" placeholder="paste your zcash transaction id" />
+            </div>
+            <div class="row">
+              <button class="btn-ghost" id="confirmTxBtn" style="width:100%;">Submit transaction →</button>
+            </div>
+          </div>
+
+          <!-- PROOF VIEW -->
+          <div class="view" id="proofView">
+            <div class="row">
+              <label>Token ID</label>
+              <input id="proofTokenId" placeholder="token_xxxxxxxx" />
+            </div>
+            <div class="row">
+              <button class="btn-primary" id="loadProofBtn">Load proof →</button>
+            </div>
+            <div id="proofViewer"></div>
+          </div>
+
+          <div class="divider"></div>
+          <div>
+            <label>Output</label>
+            <div class="output-panel" id="output">// Output will appear here</div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL — Art Preview -->
+        <div class="mint-right">
+          <div class="page-eyebrow" style="margin-bottom:1.5rem;">Art preview</div>
+          <div class="art-preview" id="artPreview">
+            <div class="art-placeholder">
+              <svg width="64" height="72" viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5"/></svg>
+              <p>Art renders after mint</p>
+            </div>
+          </div>
+          <div style="font-size:0.68rem;color:var(--slate);line-height:1.8;">
+            <p>Each artwork renders deterministically from its unique mint seed. No two tokens are the same.</p>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        <div><div class="footer-brand">SHIELDED</div><div class="footer-note">Private generative art on Zcash</div></div>
+        <div class="footer-links"><a href="/">Home</a><a href="/gallery.html">Gallery</a><a href="/marketplace.html">Market</a></div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Backup Gate -->
+  <div class="backup-overlay" id="backupOverlay">
+    <div class="backup-card">
+      <h3>⚠ Save your keys now</h3>
+      <p>These credentials will not be shown again. They are required to access your collection and prove ownership. Store them securely offline.</p>
+      <div class="row"><label>Collector Key</label><input id="issuedKey" readonly /></div>
+      <div class="row"><label>Backup Secret</label><input id="issuedBackup" readonly /></div>
+      <label class="check-row"><input type="checkbox" id="checkKey" /> I have saved my Collector Key</label>
+      <label class="check-row"><input type="checkbox" id="checkBackup" /> I have saved my Backup Secret</label>
+      <div style="margin-top:1.25rem;">
+        <button class="btn-primary" id="backupAckBtn" disabled style="width:100%;">Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const nav = document.getElementById('sidenav');
+    const mainEl = document.getElementById('mainContent');
+    document.getElementById('navToggle').addEventListener('click', () => {
+      nav.classList.toggle('open'); mainEl.classList.toggle('nav-open');
+    });
+
+    function getCookie(name) {
+      return document.cookie.split(';').map(v=>v.trim()).find(v=>v.startsWith(`${name}=`))?.split('=')[1]||'';
+    }
+    function apiFetch(url, opts={}) {
+      const method = String(opts.method||'GET').toUpperCase();
+      const headers = {...(opts.headers||{})};
+      if(['POST','PUT','PATCH','DELETE'].includes(method)) {
+        headers['x-csrf-token'] = decodeURIComponent(getCookie('shielded_csrf')||getCookie('snts_csrf'));
+      }
+      return fetch(url, {credentials:'same-origin',...opts,headers});
+    }
+    function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+    function showOut(data){document.getElementById('output').textContent = JSON.stringify(data,null,2);}
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.view).classList.add('active');
+      });
+    });
+
+    // Profile popover
+    const profileBtn = document.getElementById('profileBtn');
+    const profilePop = document.getElementById('profilePopover');
+    profileBtn.addEventListener('click', e => { e.stopPropagation(); profilePop.classList.toggle('open'); });
+    document.addEventListener('click', e => { if(!profilePop.contains(e.target)&&e.target!==profileBtn) profilePop.classList.remove('open'); });
+
+    async function checkAuth() {
+      const res = await apiFetch('/api/collector/auth/me');
+      const d = await res.json();
+      if(res.ok && d.authenticated) {
+        document.getElementById('loginState').textContent = `Authenticated as ${d.ownerProfileId}`;
+        profileBtn.classList.add('online');
+        document.getElementById('loginAlias').value = d.ownerProfileId||'';
+        document.getElementById('buyerAlias').value = d.ownerProfileId||'';
+        document.getElementById('collectorKey').placeholder = 'Using session credentials';
+      } else {
+        document.getElementById('loginState').textContent = 'Not authenticated';
+        profileBtn.classList.remove('online');
+      }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const res = await apiFetch('/api/collector/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ownerProfileId:document.getElementById('loginAlias').value.trim(),collectorKey:document.getElementById('loginKey').value.trim()})});
+      const d = await res.json(); showOut(d);
+      if(res.ok){document.getElementById('loginKey').value='';await checkAuth();}
+    });
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      const res = await apiFetch('/api/collector/auth/logout',{method:'POST'});
+      const d = await res.json(); showOut(d); await checkAuth();
+    });
+
+    async function loadConfig() {
+      const res = await apiFetch('/api/mints/next-config');
+      const d = await res.json();
+      document.getElementById('nextArtId').textContent = d.artId||'—';
+      document.getElementById('artIdDisplay').value = d.artId||'';
+      document.getElementById('metadata').value = JSON.stringify({...d.metadata,viewerUrl:'[hidden]'},null,2);
+    }
+
+    function updateQr() {
+      const addr = document.getElementById('payAddress').value.trim();
+      const amt = document.getElementById('payAmountDisplay').textContent.replace('ZEC','').trim();
+      if(!addr){document.getElementById('qrBlock').classList.remove('show');return;}
+      const uri = amt?`zcash:${addr}?amount=${encodeURIComponent(amt)}`:`zcash:${addr}`;
+      document.getElementById('payQr').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(uri)}`;
+      document.getElementById('qrBlock').classList.add('show');
+    }
+
+    let backupLocked = false;
+    document.getElementById('createMintBtn').addEventListener('click', async () => {
+      const body = {
+        buyerAlias: document.getElementById('buyerAlias').value.trim(),
+        collectorKey: document.getElementById('collectorKey').value.trim()||undefined
+      };
+      const res = await apiFetch('/api/mints',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+      const d = await res.json();
+      showOut(d);
+      if(d.mintId) document.getElementById('mintId').value = d.mintId;
+      if(d.payment?.receivingWalletAddress) document.getElementById('payAddress').value = d.payment.receivingWalletAddress;
+      if(d.payment?.amountZec !== undefined) {
+        document.getElementById('payAmountDisplay').innerHTML = `${d.payment.amountZec}<span class="qr-unit">ZEC</span>`;
+      } else if(d.payment?.amountXmr !== undefined) {
+        document.getElementById('payAmountDisplay').innerHTML = `${d.payment.amountXmr}<span class="qr-unit">ZEC</span>`;
+      }
+      updateQr();
+      if(d.collector?.collectorKeyIssued && d.collector?.collectorKey) {
+        document.getElementById('collectorKey').value = d.collector.collectorKey;
+        document.getElementById('issuedKey').value = d.collector.collectorKey;
+        document.getElementById('issuedBackup').value = d.collector.backupSecret||'';
+        document.getElementById('checkKey').checked = false;
+        document.getElementById('checkBackup').checked = false;
+        document.getElementById('backupAckBtn').disabled = true;
+        document.getElementById('backupOverlay').classList.add('active');
+        backupLocked = true;
+      }
+      await loadConfig();
+    });
+
+    document.getElementById('confirmTxBtn').addEventListener('click', async () => {
+      if(backupLocked){showOut({error:'Complete backup confirmation first.'});return;}
+      const mintId = document.getElementById('mintId').value.trim();
+      const txHash = document.getElementById('txHash').value.trim();
+      const res = await apiFetch(`/api/mints/${mintId}/confirm-tx`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({txHash})});
+      const d = await res.json(); showOut(d);
+    });
+
+    document.getElementById('loadProofBtn').addEventListener('click', async () => {
+      const tokenId = document.getElementById('proofTokenId').value.trim();
+      const res = await apiFetch(`/api/tokens/${tokenId}/proof`);
+      const d = await res.json(); showOut(d);
+      if(d.tokenId && d.metadata?.viewerUrl) {
+        const viewer = document.getElementById('proofViewer');
+        const seed = encodeURIComponent(d.metadata.seed||d.tokenId);
+        const stmt = encodeURIComponent(d.metadata.statement||'');
+        const mw = encodeURIComponent(d.metadata.mintWord||'');
+        let src = d.metadata.viewerUrl.startsWith('ipfs://') ? `https://ipfs.io/ipfs/${d.metadata.viewerUrl.replace('ipfs://','')}/index.html` : d.metadata.viewerUrl;
+        src += `?seed=${seed}&statement=${stmt}&mintWord=${mw}`;
+        viewer.innerHTML = `<div class="art-preview" style="margin-top:1rem;"><iframe src="${esc(src)}" loading="lazy"></iframe></div>`;
+      }
+    });
+
+    function updateBackupBtn(){
+      const ok = document.getElementById('checkKey').checked && document.getElementById('checkBackup').checked;
+      document.getElementById('backupAckBtn').disabled = !ok;
+    }
+    document.getElementById('checkKey').addEventListener('change', updateBackupBtn);
+    document.getElementById('checkBackup').addEventListener('change', updateBackupBtn);
+    document.getElementById('backupAckBtn').addEventListener('click', () => {
+      document.getElementById('backupOverlay').classList.remove('active');
+      backupLocked = false;
+    });
+
+    checkAuth();
+    loadConfig();
+  </script>
+</body>
+</html>

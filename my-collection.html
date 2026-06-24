@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIELDED — My Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/base.css" />
+  <style>
+    .vault-body { padding: 2.5rem 3rem; }
+    .auth-gate { max-width: 480px; margin: 0 auto; }
+    .auth-card {
+      background: var(--void-2);
+      border: 1px solid var(--line-2);
+      border-radius: 10px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+    .auth-card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem; font-weight: 700; color: var(--frost);
+      margin-bottom: 1.25rem;
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .auth-card-title svg { width: 18px; height: 18px; stroke: var(--gold); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .vault-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1px;
+      background: var(--line-2);
+      border: 1px solid var(--line-2);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .vault-card { background: var(--void); display: flex; flex-direction: column; transition: background 200ms; }
+    .vault-card:hover { background: var(--void-3); }
+    .vault-thumb { aspect-ratio: 1; background: var(--void-2); overflow: hidden; position: relative; }
+    .vault-thumb iframe { width: 100%; height: 100%; border: none; pointer-events: none; }
+    .vault-badge { position: absolute; top: 0.6rem; left: 0.6rem; }
+    .vault-meta { padding: 1rem 1.25rem 1rem; flex: 1; }
+    .vault-art-id { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--frost); margin-bottom: 0.2rem; }
+    .vault-token-id { font-size: 0.63rem; color: var(--slate-2); word-break: break-all; margin-bottom: 0.5rem; }
+    .vault-date { font-size: 0.62rem; color: var(--slate-2); }
+    .list-controls { border-top: 1px solid var(--line-2); padding: 0.85rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .list-action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .btn-sm {
+      padding: 0.5rem 0.75rem; border-radius: 5px; border: none;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.65rem;
+      letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+      transition: background 150ms, color 150ms;
+    }
+    .btn-sm-gold { background: var(--gold); color: var(--void); }
+    .btn-sm-gold:hover { background: #ffc843; }
+    .btn-sm-ghost { background: var(--void-3); color: var(--slate); border: 1px solid var(--line-2); }
+    .btn-sm-ghost:hover { color: var(--frost); border-color: var(--line-3); }
+    .btn-sm-link {
+      background: none; color: var(--gold); border: 1px solid var(--line);
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.06em;
+      text-transform: uppercase; padding: 0.5rem 0.75rem; border-radius: 5px; cursor: pointer;
+      transition: background 150ms;
+    }
+    .btn-sm-link:hover { background: rgba(244,183,49,0.08); }
+    .empty-state { padding: 5rem 2rem; text-align: center; grid-column: 1 / -1; }
+    .empty-state svg { opacity: 0.1; margin-bottom: 1.5rem; }
+    .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; color: var(--frost); margin-bottom: 0.5rem; }
+    .empty-state p { font-size: 0.75rem; color: var(--slate); }
+    .vault-header-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+    .vault-owner-tag { display: flex; align-items: center; gap: 0.6rem; font-size: 0.72rem; color: var(--slate); }
+    .vault-owner-tag strong { color: var(--gold); }
+    @media (max-width: 900px) { .vault-body { padding: 1.5rem; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav id="sidenav">
+      <div class="logo"><svg viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5" fill="rgba(244,183,49,0.06)"/><path d="M12 20L16 24L24 16" stroke="#F4B731" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nav-items">
+        <a href="/"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="nav-label">Home</span></a>
+        <a href="/mint.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="nav-label">Mint</span></a>
+        <a href="/gallery.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span class="nav-label">Gallery</span></a>
+        <a href="/marketplace.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></span><span class="nav-label">Marketplace</span></a>
+        <a href="/my-collection.html" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">My Vault</span></a>
+      </div>
+      <button class="toggle-btn" id="navToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+    </nav>
+
+    <main id="mainContent">
+      <div class="page-header">
+        <div class="page-eyebrow">My Vault</div>
+        <h1 class="page-title">Your Collection</h1>
+        <p class="page-sub">Private token ownership. Alias + key required. No wallet addresses exposed.</p>
+      </div>
+
+      <div class="vault-body">
+        <div class="auth-gate" id="authGate">
+          <div class="auth-card">
+            <div class="auth-card-title">
+              <svg viewBox="0 0 24 24"><path d="M12 1L21 5V11C21 16.55 17.16 21.74 12 23C6.84 21.74 3 16.55 3 11V5L12 1Z"/><polyline points="9 12 11 14 15 10"/></svg>
+              Access your vault
+            </div>
+            <div class="row">
+              <label>Collector alias</label>
+              <input id="vaultAlias" placeholder="your_alias" />
+            </div>
+            <div class="row">
+              <label>Collector key</label>
+              <input id="vaultKey" type="password" placeholder="paste your collector key" />
+            </div>
+            <button class="btn-primary" id="loadVaultBtn" style="width:100%;margin-top:0.25rem;">Access vault →</button>
+          </div>
+          <div style="font-size:0.7rem;color:var(--slate);line-height:1.9;text-align:center;">
+            <p>No account. No wallet connection. Your alias and key are the only credentials.</p>
+            <p style="margin-top:0.4rem;">No tokens yet? <a href="/mint.html" style="color:var(--gold);text-decoration:none;">Mint one →</a></p>
+          </div>
+        </div>
+
+        <div id="vaultContent" style="display:none;">
+          <div class="vault-header-bar">
+            <div class="vault-owner-tag">Vault: <strong id="vaultOwnerLabel">—</strong></div>
+            <button class="btn-ghost" id="switchVaultBtn" style="padding:0.5rem 1rem;font-size:0.7rem;">Switch account</button>
+          </div>
+          <div class="vault-grid" id="vaultGrid"></div>
+        </div>
+
+        <div class="divider" style="margin-top:2.5rem;"></div>
+        <div>
+          <label>Output</label>
+          <div class="output-panel" id="output">// Vault output appears here</div>
+        </div>
+      </div>
+
+      <footer>
+        <div><div class="footer-brand">SHIELDED</div><div class="footer-note">Private generative art on Zcash</div></div>
+        <div class="footer-links"><a href="/">Home</a><a href="/mint.html">Mint</a><a href="/marketplace.html">Market</a></div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const nav = document.getElementById('sidenav');
+    const mainEl = document.getElementById('mainContent');
+    document.getElementById('navToggle').addEventListener('click', () => { nav.classList.toggle('open'); mainEl.classList.toggle('nav-open'); });
+
+    function getCookie(n){return document.cookie.split(';').map(v=>v.trim()).find(v=>v.startsWith(n+'='))?.split('=')[1]||'';}
+    function apiFetch(url,opts={}){
+      const m=String(opts.method||'GET').toUpperCase();
+      const h={...(opts.headers||{})};
+      if(['POST','PUT','PATCH','DELETE'].includes(m)) h['x-csrf-token']=decodeURIComponent(getCookie('shielded_csrf')||getCookie('snts_csrf'));
+      return fetch(url,{credentials:'same-origin',...opts,headers:h});
+    }
+    function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+    function showOut(d){document.getElementById('output').textContent=JSON.stringify(d,null,2);}
+    function shortHash(v){if(!v)return'—';return v.slice(0,10)+'…'+v.slice(-8);}
+    function formatDate(v){if(!v)return'—';const d=new Date(v);if(isNaN(d))return v;return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+
+    let currentAlias='', currentKey='';
+
+    async function checkSession(){
+      const res = await apiFetch('/api/collector/auth/me');
+      const d = await res.json();
+      if(res.ok && d.authenticated){
+        document.getElementById('vaultAlias').value = d.ownerProfileId||'';
+        document.getElementById('vaultKey').placeholder = 'Session active — or paste key';
+      }
+    }
+
+    async function getOpenListings(){
+      try {
+        const res = await apiFetch('/api/marketplace/listings');
+        const d = await res.json();
+        return d.listings||[];
+      } catch { return []; }
+    }
+
+    async function loadVault(alias, key){
+      const res = await apiFetch('/api/collector/tokens',{
+        method:'POST',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({ownerProfileId:alias, collectorKey:key})
+      });
+      const d = await res.json();
+      showOut(d);
+      if(!res.ok) return;
+
+      currentAlias = alias;
+      currentKey = key;
+
+      // Refresh session
+      await apiFetch('/api/collector/auth/login',{
+        method:'POST',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({ownerProfileId:alias, collectorKey:key})
+      });
+
+      document.getElementById('authGate').style.display = 'none';
+      document.getElementById('vaultContent').style.display = 'block';
+      document.getElementById('vaultOwnerLabel').textContent = alias;
+
+      await renderTokens(d.tokens||[], alias, key);
+    }
+
+    async function renderTokens(tokens, alias, key){
+      const grid = document.getElementById('vaultGrid');
+      grid.innerHTML = '';
+
+      if(!tokens.length){
+        grid.innerHTML = '<div class="empty-state"><svg width="56" height="64" viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5"/></svg><h3>Vault is empty</h3><p>You don\'t own any tokens yet.</p><div style="margin-top:1.25rem;"><a href="/mint.html" class="btn-primary">Mint a token →</a></div></div>';
+        return;
+      }
+
+      const openListings = await getOpenListings();
+
+      tokens.forEach(t => {
+        const listing = openListings.find(l => l.tokenId===t.tokenId && l.sellerAlias===alias);
+        const isListed = Boolean(listing);
+        const card = document.createElement('article');
+        card.className = 'vault-card';
+        card.innerHTML = `
+          <div class="vault-thumb">
+            <iframe src="/token/${encodeURIComponent(t.tokenId)}" loading="lazy" referrerpolicy="no-referrer"></iframe>
+            ${isListed?'<div class="vault-badge"><span class="badge badge-gold">Listed</span></div>':''}
+          </div>
+          <div class="vault-meta">
+            <div class="vault-art-id">${esc(t.artId||'—')}</div>
+            <div class="vault-token-id mono">${esc(t.tokenId)}</div>
+            <div class="vault-date">Minted ${formatDate(t.mintedAt)}</div>
+          </div>
+          <div class="list-controls">
+            ${isListed ? `
+              <div style="font-size:0.68rem;color:var(--gold);">Listed at ${Number(listing.priceXmr||listing.priceZec||0).toFixed(8)} ZEC</div>
+              <div class="list-action-row">
+                <button class="btn-sm btn-sm-ghost cancel-btn" data-listing-id="${esc(listing.listingId||listing.id||'')}">Cancel</button>
+                <a class="btn-sm-link" href="/token/${encodeURIComponent(t.tokenId)}">View proof</a>
+              </div>
+            ` : `
+              <input class="price-input" type="number" step="0.00000001" min="0.00000001" placeholder="List price ZEC" style="margin-bottom:0.5rem;" />
+              <div class="list-action-row">
+                <button class="btn-sm btn-sm-gold list-btn">List for sale</button>
+                <a class="btn-sm-link" href="/token/${encodeURIComponent(t.tokenId)}">View proof</a>
+              </div>
+            `}
+          </div>
+        `;
+        grid.appendChild(card);
+
+        const listBtn = card.querySelector('.list-btn');
+        if(listBtn){
+          listBtn.addEventListener('click', async () => {
+            const pi = card.querySelector('.price-input');
+            const price = parseFloat(pi.value);
+            if(!price||price<=0){pi.style.borderColor='var(--danger)';return;}
+            pi.style.borderColor='';
+            const res = await apiFetch('/api/collector/listings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ownerProfileId:alias,collectorKey:key,tokenId:t.tokenId,priceXmr:price})});
+            const d = await res.json(); showOut(d);
+            if(res.ok) await loadVault(alias, key);
+          });
+        }
+
+        const cancelBtn = card.querySelector('.cancel-btn');
+        if(cancelBtn){
+          cancelBtn.addEventListener('click', async () => {
+            const lid = cancelBtn.dataset.listingId;
+            if(!lid) return;
+            const res = await apiFetch('/api/collector/listings/'+encodeURIComponent(lid)+'/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ownerProfileId:alias,collectorKey:key})});
+            const d = await res.json(); showOut(d);
+            if(res.ok) await loadVault(alias, key);
+          });
+        }
+      });
+    }
+
+    document.getElementById('loadVaultBtn').addEventListener('click', async () => {
+      const alias = document.getElementById('vaultAlias').value.trim();
+      const key = document.getElementById('vaultKey').value.trim();
+      if(!alias){document.getElementById('vaultAlias').style.borderColor='var(--danger)';return;}
+      document.getElementById('vaultAlias').style.borderColor='';
+      await loadVault(alias, key);
+    });
+
+    document.getElementById('switchVaultBtn').addEventListener('click', () => {
+      document.getElementById('vaultContent').style.display='none';
+      document.getElementById('authGate').style.display='block';
+      document.getElementById('vaultKey').value='';
+    });
+
+    ['vaultAlias','vaultKey'].forEach(id=>{
+      document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('loadVaultBtn').click();});
+    });
+
+    checkSession();
+  </script>
+</body>
+</html>

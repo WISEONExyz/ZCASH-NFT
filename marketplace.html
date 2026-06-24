@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIELDED — Marketplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/base.css" />
+  <style>
+    .market-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: calc(100vh - 88px);
+    }
+    .filter-col {
+      border-right: 1px solid var(--line-2);
+      padding: 2rem 1.5rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--void-2);
+    }
+    .filter-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--slate);
+      margin-bottom: 1rem;
+    }
+    .filter-divider { height: 1px; background: var(--line-2); margin: 1.5rem 0; }
+
+    .listings-col { padding: 2.5rem 3rem; }
+
+    /* GRID */
+    .listings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1px;
+      background: var(--line-2);
+      border: 1px solid var(--line-2);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .listing-card {
+      background: var(--void);
+      display: flex;
+      flex-direction: column;
+      transition: background 200ms;
+    }
+    .listing-card:hover { background: var(--void-3); }
+    .listing-thumb {
+      aspect-ratio: 1;
+      background: var(--void-2);
+      overflow: hidden;
+      position: relative;
+    }
+    .listing-thumb iframe {
+      width: 100%; height: 100%;
+      border: none;
+      pointer-events: none;
+    }
+    .listing-meta { padding: 1rem 1rem 1.25rem; flex: 1; }
+    .listing-art-id {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--frost);
+      margin-bottom: 0.25rem;
+    }
+    .listing-seller { font-size: 0.65rem; color: var(--slate); margin-bottom: 0.75rem; }
+    .listing-price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 0.85rem;
+    }
+    .listing-price {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .listing-price-unit { font-size: 0.7rem; color: var(--gold-dim); }
+    .listing-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .btn-sm {
+      padding: 0.55rem 0.75rem;
+      border-radius: 5px;
+      border: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 150ms, color 150ms;
+    }
+    .btn-sm-primary { background: var(--gold); color: var(--void); }
+    .btn-sm-primary:hover { background: #ffc843; }
+    .btn-sm-ghost { background: var(--void-3); color: var(--slate); border: 1px solid var(--line-2); }
+    .btn-sm-ghost:hover { color: var(--frost); border-color: var(--line-3); }
+
+    /* DRAWER */
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8,10,15,0.75);
+      z-index: 300;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed;
+      top: 0; right: -480px;
+      width: min(480px, 100vw);
+      height: 100vh;
+      background: var(--void-2);
+      border-left: 1px solid var(--line-2);
+      z-index: 400;
+      transition: right 240ms cubic-bezier(0.4,0,0.2,1);
+      overflow-y: auto;
+      padding: 2rem 2rem;
+    }
+    .drawer.open { right: 0; }
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+    }
+    .drawer-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--frost);
+    }
+    .drawer-close {
+      width: 32px; height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--line-2);
+      background: none;
+      color: var(--slate);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      transition: color 150ms, border-color 150ms;
+    }
+    .drawer-close:hover { color: var(--frost); border-color: var(--line-3); }
+
+    .detail-block {
+      background: var(--void-3);
+      border: 1px solid var(--line-2);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0.35rem 0;
+      border-bottom: 1px solid var(--line-2);
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-key { font-size: 0.65rem; color: var(--slate); letter-spacing: 0.08em; text-transform: uppercase; }
+    .detail-val { font-size: 0.75rem; color: var(--frost); text-align: right; max-width: 60%; word-break: break-all; }
+    .detail-val.gold { color: var(--gold); font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; }
+
+    .empty-state {
+      padding: 6rem 2rem; text-align: center;
+      grid-column: 1/-1;
+    }
+    .empty-state svg { opacity: 0.1; margin-bottom: 1.5rem; }
+    .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; color: var(--frost); margin-bottom: 0.5rem; }
+    .empty-state p { font-size: 0.75rem; color: var(--slate); }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .count-label { font-size: 0.7rem; color: var(--slate); }
+
+    @media (max-width: 900px) {
+      .market-layout { grid-template-columns: 1fr; }
+      .filter-col { position: static; height: auto; }
+      .listings-col { padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav id="sidenav">
+      <div class="logo"><svg viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5" fill="rgba(244,183,49,0.06)"/><path d="M12 20L16 24L24 16" stroke="#F4B731" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nav-items">
+        <a href="/"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="nav-label">Home</span></a>
+        <a href="/mint.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="nav-label">Mint</span></a>
+        <a href="/gallery.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span class="nav-label">Gallery</span></a>
+        <a href="/marketplace.html" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></span><span class="nav-label">Marketplace</span></a>
+        <a href="/my-collection.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">My Vault</span></a>
+      </div>
+      <button class="toggle-btn" id="navToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+    </nav>
+
+    <main id="mainContent">
+      <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
+        <div>
+          <div class="page-eyebrow">Marketplace</div>
+          <h1 class="page-title">Open Listings</h1>
+          <p class="page-sub">Collector-to-collector sales. All tokens shielded.</p>
+        </div>
+        <div class="profile-wrap">
+          <button class="profile-btn" id="profileBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
+          <div class="profile-popover" id="profilePopover">
+            <div class="row"><label>Alias</label><input id="loginAlias" placeholder="your_alias" /></div>
+            <div class="row"><label>Collector Key</label><input id="loginKey" type="password" placeholder="paste collector key" /></div>
+            <div class="grid-2" style="margin-top:0.5rem;">
+              <button class="btn-primary" id="loginBtn" style="width:100%;padding:0.6rem;">Login</button>
+              <button class="btn-ghost" id="logoutBtn" style="width:100%;padding:0.6rem;">Logout</button>
+            </div>
+            <p style="font-size:0.7rem;color:var(--slate);margin-top:0.75rem;" id="loginState">Not authenticated</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="market-layout">
+        <!-- FILTER SIDEBAR -->
+        <aside class="filter-col">
+          <div class="filter-label">Filters</div>
+          <div class="row">
+            <label>Token / ID</label>
+            <input id="filterName" placeholder="SHIELDED #12" />
+          </div>
+          <div class="filter-divider"></div>
+          <div class="row">
+            <label>Min price (ZEC)</label>
+            <input id="filterMin" type="number" step="0.00000001" min="0" placeholder="0.00" />
+          </div>
+          <div class="row">
+            <label>Max price (ZEC)</label>
+            <input id="filterMax" type="number" step="0.00000001" min="0" placeholder="any" />
+          </div>
+          <div class="filter-divider"></div>
+          <div style="display:flex;flex-direction:column;gap:0.5rem;">
+            <button class="btn-primary" id="applyFilters" style="width:100%;">Apply filters</button>
+            <button class="btn-ghost" id="clearFilters" style="width:100%;">Clear</button>
+          </div>
+          <div class="filter-divider"></div>
+          <div style="font-size:0.68rem;color:var(--slate);line-height:1.8;">
+            <p>Buy Now instantly transfers ownership.</p>
+            <p style="margin-top:0.5rem;">Offers go to admin review before transfer is recorded.</p>
+          </div>
+        </aside>
+
+        <!-- LISTINGS -->
+        <section class="listings-col">
+          <div class="controls-bar">
+            <span class="count-label" id="countLabel">Loading…</span>
+          </div>
+          <div class="listings-grid" id="grid"></div>
+          <div class="divider" style="margin-top:2rem;"></div>
+          <div>
+            <label>Output</label>
+            <div class="output-panel" id="output">// Purchase output appears here</div>
+          </div>
+        </section>
+      </div>
+
+      <footer>
+        <div><div class="footer-brand">SHIELDED</div><div class="footer-note">Private generative art on Zcash</div></div>
+        <div class="footer-links"><a href="/">Home</a><a href="/mint.html">Mint</a><a href="/gallery.html">Gallery</a></div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- DRAWER BACKDROP -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+  <!-- PURCHASE DRAWER -->
+  <aside class="drawer" id="buyDrawer">
+    <div class="drawer-header">
+      <span class="drawer-title" id="drawerTitle">Purchase</span>
+      <button class="drawer-close" id="closeDrawer">✕</button>
+    </div>
+
+    <div class="detail-block">
+      <div class="detail-row"><span class="detail-key">Token</span><span class="detail-val" id="dArtId">—</span></div>
+      <div class="detail-row"><span class="detail-key">Token ID</span><span class="detail-val mono" id="dTokenId">—</span></div>
+      <div class="detail-row"><span class="detail-key">Seller</span><span class="detail-val" id="dSeller">—</span></div>
+      <div class="detail-row"><span class="detail-key">Listed price</span><span class="detail-val gold" id="dPrice">—</span></div>
+    </div>
+
+    <div class="row">
+      <label>Your alias</label>
+      <input id="dBuyerAlias" placeholder="your_alias" />
+    </div>
+    <div class="row">
+      <label>Collector key <span style="color:var(--slate-2);font-size:0.62rem;">(required if alias exists)</span></label>
+      <input id="dBuyerKey" type="password" placeholder="paste collector key" />
+    </div>
+    <div class="row" id="offerPriceRow">
+      <label>Your offer (ZEC)</label>
+      <input id="dOfferPrice" type="number" step="0.00000001" min="0" />
+    </div>
+    <div class="row">
+      <label>Note <span style="color:var(--slate-2);font-size:0.62rem;">(optional)</span></label>
+      <textarea id="dNote" rows="2" placeholder="optional message to seller"></textarea>
+    </div>
+    <div class="grid-2">
+      <button class="btn-primary" id="confirmIntent">Confirm →</button>
+      <button class="btn-ghost" id="cancelIntent">Cancel</button>
+    </div>
+
+    <div style="margin-top:1.5rem;">
+      <div class="output-panel" id="drawerOutput">// Result appears here</div>
+    </div>
+  </aside>
+
+  <script>
+    const nav = document.getElementById('sidenav');
+    const mainEl = document.getElementById('mainContent');
+    document.getElementById('navToggle').addEventListener('click', () => { nav.classList.toggle('open'); mainEl.classList.toggle('nav-open'); });
+
+    function getCookie(n){return document.cookie.split(';').map(v=>v.trim()).find(v=>v.startsWith(`${n}=`))?.split('=')[1]||'';}
+    function apiFetch(url,opts={}){
+      const m=String(opts.method||'GET').toUpperCase();
+      const h={...(opts.headers||{})};
+      if(['POST','PUT','PATCH','DELETE'].includes(m)) h['x-csrf-token']=decodeURIComponent(getCookie('shielded_csrf')||getCookie('snts_csrf'));
+      return fetch(url,{credentials:'same-origin',...opts,headers:h});
+    }
+    function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+    function showOut(d,el='output'){document.getElementById(el).textContent=JSON.stringify(d,null,2);}
+    function formatDate(v){if(!v)return'—';const d=new Date(v);if(isNaN(d))return v;return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+
+    let allListings=[];
+    let activeIntent=null;
+
+    // Auth
+    const profileBtn=document.getElementById('profileBtn');
+    const profilePop=document.getElementById('profilePopover');
+    profileBtn.addEventListener('click',e=>{e.stopPropagation();profilePop.classList.toggle('open');});
+    document.addEventListener('click',e=>{if(!profilePop.contains(e.target)&&e.target!==profileBtn)profilePop.classList.remove('open');});
+
+    async function checkAuth(){
+      const res=await apiFetch('/api/collector/auth/me');
+      const d=await res.json();
+      if(res.ok&&d.authenticated){
+        document.getElementById('loginState').textContent=`Authenticated as ${d.ownerProfileId}`;
+        profileBtn.classList.add('online');
+        document.getElementById('loginAlias').value=d.ownerProfileId||'';
+        document.getElementById('dBuyerAlias').value=d.ownerProfileId||'';
+      } else {
+        document.getElementById('loginState').textContent='Not authenticated';
+        profileBtn.classList.remove('online');
+      }
+    }
+    document.getElementById('loginBtn').addEventListener('click',async()=>{
+      const res=await apiFetch('/api/collector/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ownerProfileId:document.getElementById('loginAlias').value.trim(),collectorKey:document.getElementById('loginKey').value.trim()})});
+      const d=await res.json();showOut(d);if(res.ok){document.getElementById('loginKey').value='';await checkAuth();}
+    });
+    document.getElementById('logoutBtn').addEventListener('click',async()=>{
+      const res=await apiFetch('/api/collector/auth/logout',{method:'POST'});
+      showOut(await res.json());await checkAuth();
+    });
+
+    // Filters
+    function filterListings(l){
+      const name=(document.getElementById('filterName').value||'').toLowerCase();
+      const min=parseFloat(document.getElementById('filterMin').value)||0;
+      const max=parseFloat(document.getElementById('filterMax').value)||Infinity;
+      return l.filter(x=>{
+        const artText=(x.artId||'').toLowerCase();
+        const tokText=(x.tokenId||'').toLowerCase();
+        const price=Number(x.priceXmr||x.priceZec||0);
+        if(name&&!artText.includes(name)&&!tokText.includes(name))return false;
+        if(price<min||price>max)return false;
+        return true;
+      });
+    }
+    document.getElementById('applyFilters').addEventListener('click',()=>render(filterListings(allListings)));
+    document.getElementById('clearFilters').addEventListener('click',()=>{
+      ['filterName','filterMin','filterMax'].forEach(id=>document.getElementById(id).value='');
+      render(filterListings(allListings));
+    });
+
+    // Drawer
+    function openDrawer(listing,type){
+      activeIntent={listing,type};
+      document.getElementById('drawerTitle').textContent=type==='buy_now'?'Buy Now':'Make Offer';
+      document.getElementById('dArtId').textContent=listing.artId||'—';
+      document.getElementById('dTokenId').textContent=listing.tokenId||'—';
+      document.getElementById('dSeller').textContent=listing.sellerAlias||'—';
+      const price=Number(listing.priceXmr||listing.priceZec||0);
+      document.getElementById('dPrice').textContent=`${price.toFixed(8)} ZEC`;
+      document.getElementById('dOfferPrice').value=price.toFixed(8);
+      document.getElementById('dOfferPrice').readOnly=type==='buy_now';
+      document.getElementById('offerPriceRow').style.display=type==='offer'?'block':'none';
+      document.getElementById('dNote').value='';
+      document.getElementById('drawerOutput').textContent='// Result appears here';
+      document.getElementById('buyDrawer').classList.add('open');
+      document.getElementById('drawerBackdrop').classList.add('open');
+    }
+    function closeDrawer(){
+      activeIntent=null;
+      document.getElementById('buyDrawer').classList.remove('open');
+      document.getElementById('drawerBackdrop').classList.remove('open');
+    }
+    document.getElementById('closeDrawer').addEventListener('click',closeDrawer);
+    document.getElementById('cancelIntent').addEventListener('click',closeDrawer);
+    document.getElementById('drawerBackdrop').addEventListener('click',closeDrawer);
+
+    document.getElementById('confirmIntent').addEventListener('click',async()=>{
+      if(!activeIntent)return;
+      const{listing,type}=activeIntent;
+      const body={
+        intentType:type,
+        buyerAlias:document.getElementById('dBuyerAlias').value.trim(),
+        buyerCollectorKey:document.getElementById('dBuyerKey').value.trim(),
+        note:document.getElementById('dNote').value.trim()
+      };
+      if(type==='offer') body.offeredPriceXmr=parseFloat(document.getElementById('dOfferPrice').value);
+      const res=await apiFetch(`/api/marketplace/listings/${encodeURIComponent(listing.listingId)}/intent`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+      const d=await res.json();
+      showOut(d,'drawerOutput');
+      if(res.ok){setTimeout(()=>{closeDrawer();loadListings();},1200);}
+    });
+
+    // Render
+    function render(listings){
+      const grid=document.getElementById('grid');
+      document.getElementById('countLabel').textContent=`${listings.length} listing${listings.length===1?'':'s'}`;
+      grid.innerHTML='';
+      if(!listings.length){
+        grid.innerHTML=`<div class="empty-state"><svg width="56" height="64" viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5"/></svg><h3>No listings yet</h3><p>Tokens appear here once collectors list them for sale.</p></div>`;
+        return;
+      }
+      listings.forEach(l=>{
+        const price=Number(l.priceXmr||l.priceZec||0);
+        const card=document.createElement('article');
+        card.className='listing-card';
+        card.innerHTML=`
+          <div class="listing-thumb">
+            <iframe src="/token/${encodeURIComponent(l.tokenId)}" loading="lazy" referrerpolicy="no-referrer" title="${esc(l.artId)}"></iframe>
+          </div>
+          <div class="listing-meta">
+            <div class="listing-art-id">${esc(l.artId||'—')}</div>
+            <div class="listing-seller">by <span class="mono">${esc(l.sellerAlias||'—')}</span></div>
+            <div class="listing-price-row">
+              <span class="listing-price">${price.toFixed(8)}</span>
+              <span class="listing-price-unit">ZEC</span>
+            </div>
+            <div class="listing-actions">
+              <button class="btn-sm btn-sm-primary" data-action="buy">Buy Now</button>
+              <button class="btn-sm btn-sm-ghost" data-action="offer">Make Offer</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+        card.querySelector('[data-action="buy"]').addEventListener('click',()=>openDrawer(l,'buy_now'));
+        card.querySelector('[data-action="offer"]').addEventListener('click',()=>openDrawer(l,'offer'));
+      });
+    }
+
+    async function loadListings(){
+      const res=await apiFetch('/api/marketplace/listings');
+      const d=await res.json();
+      allListings=d.listings||[];
+      render(filterListings(allListings));
+    }
+
+    checkAuth();
+    loadListings();
+  </script>
+</body>
+</html>

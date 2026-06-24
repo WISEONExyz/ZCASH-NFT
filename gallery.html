@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIELDED — Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/base.css" />
+  <style>
+    .gallery-body { padding: 2.5rem 3rem; }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1px;
+      background: var(--line-2);
+      border: 1px solid var(--line-2);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .token-card {
+      background: var(--void);
+      display: flex;
+      flex-direction: column;
+      transition: background 200ms;
+      cursor: pointer;
+    }
+    .token-card:hover { background: var(--void-3); }
+    .token-thumb {
+      aspect-ratio: 1;
+      background: var(--void-2);
+      position: relative;
+      overflow: hidden;
+    }
+    .token-thumb img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .token-thumb .thumb-placeholder {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .token-thumb .thumb-placeholder svg { opacity: 0.1; }
+    .token-thumb .thumb-status {
+      position: absolute;
+      bottom: 0.5rem; left: 0.5rem;
+      font-size: 0.6rem;
+      color: var(--slate);
+      background: rgba(8,10,15,0.7);
+      border: 1px solid var(--line-2);
+      border-radius: 3px;
+      padding: 2px 6px;
+      letter-spacing: 0.06em;
+    }
+    .token-meta {
+      padding: 1rem 1rem 1.25rem;
+      flex: 1;
+    }
+    .token-art-id {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--frost);
+      margin-bottom: 0.4rem;
+    }
+    .token-id-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .token-id-val { font-size: 0.65rem; color: var(--slate-2); word-break: break-all; }
+    .token-link {
+      font-size: 0.65rem; color: var(--gold);
+      text-decoration: none;
+      flex-shrink: 0;
+      letter-spacing: 0.06em;
+    }
+    .token-link:hover { text-decoration: underline; }
+    .token-date { font-size: 0.62rem; color: var(--slate-2); margin-top: 0.4rem; }
+
+    .empty-state {
+      padding: 6rem 2rem;
+      text-align: center;
+    }
+    .empty-state svg { opacity: 0.1; margin-bottom: 1.5rem; }
+    .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; color: var(--frost); margin-bottom: 0.5rem; }
+    .empty-state p { font-size: 0.75rem; color: var(--slate); }
+
+    .gallery-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .count-label { font-size: 0.7rem; color: var(--slate); }
+
+    @media (max-width: 900px) {
+      .gallery-body { padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav id="sidenav">
+      <div class="logo"><svg viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5" fill="rgba(244,183,49,0.06)"/><path d="M12 20L16 24L24 16" stroke="#F4B731" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nav-items">
+        <a href="/"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span><span class="nav-label">Home</span></a>
+        <a href="/mint.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span><span class="nav-label">Mint</span></a>
+        <a href="/gallery.html" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span class="nav-label">Gallery</span></a>
+        <a href="/marketplace.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></span><span class="nav-label">Marketplace</span></a>
+        <a href="/my-collection.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nav-label">My Vault</span></a>
+      </div>
+      <button class="toggle-btn" id="navToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+    </nav>
+    <main id="mainContent">
+      <div class="page-header">
+        <div class="page-eyebrow">Gallery</div>
+        <h1 class="page-title">Minted Works</h1>
+        <p class="page-sub">All shielded tokens. Each artwork unique to its mint seed.</p>
+      </div>
+      <div class="gallery-body">
+        <div class="gallery-controls">
+          <div class="count-label" id="countLabel">Loading…</div>
+          <a href="/mint.html" class="btn-primary" style="padding:0.6rem 1.25rem;">Mint a token →</a>
+        </div>
+        <div class="gallery-grid" id="grid"></div>
+      </div>
+      <footer>
+        <div><div class="footer-brand">SHIELDED</div><div class="footer-note">Private generative art on Zcash</div></div>
+        <div class="footer-links"><a href="/">Home</a><a href="/mint.html">Mint</a><a href="/marketplace.html">Market</a></div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const nav = document.getElementById('sidenav');
+    const mainEl = document.getElementById('mainContent');
+    document.getElementById('navToggle').addEventListener('click', () => { nav.classList.toggle('open'); mainEl.classList.toggle('nav-open'); });
+
+    function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+    function shortHash(v){if(!v)return'—';if(v.length<=16)return v;return`${v.slice(0,8)}…${v.slice(-6)}`;}
+    function formatDate(v){if(!v)return'—';const d=new Date(v);if(isNaN(d))return v;return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+
+    const SNAP_DELAY = 12000;
+    const snapQueue = [];
+    let queueBusy = false;
+
+    function snapKey(t){ return `shielded_snap_${t.tokenId}`; }
+    function readSnap(t){ try{return localStorage.getItem(snapKey(t));}catch{return null;} }
+    function writeSnap(t, d){ try{localStorage.setItem(snapKey(t),d);}catch{} }
+
+    function artUrl(t){
+      const m = t.metadata||{};
+      const seed = encodeURIComponent(m.seed||t.tokenId||'');
+      const stmt = encodeURIComponent(m.statement||'');
+      const mw = encodeURIComponent(m.mintWord||'');
+      let base = m.viewerUrl||'';
+      if(base.startsWith('ipfs://')) base = `https://ipfs.io/ipfs/${base.replace('ipfs://','')}/index.html`;
+      if(!base) return null;
+      return `${base}?seed=${seed}&statement=${stmt}&mintWord=${mw}`;
+    }
+
+    async function generateSnap(t){
+      return new Promise((res,rej)=>{
+        const src = artUrl(t);
+        if(!src){rej(new Error('no viewer'));return;}
+        const frame = document.createElement('iframe');
+        frame.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:800px;border:0;';
+        frame.src = src;
+        frame.onload = () => {
+          setTimeout(()=>{
+            try{
+              const canvas = frame.contentDocument?.querySelector('canvas');
+              if(!canvas) throw new Error('no canvas');
+              const out = document.createElement('canvas');
+              out.width = 400; out.height = 400;
+              out.getContext('2d').drawImage(canvas,0,0,400,400);
+              const url = out.toDataURL('image/jpeg',0.85);
+              frame.remove(); res(url);
+            }catch(e){frame.remove();rej(e);}
+          }, SNAP_DELAY);
+        };
+        frame.onerror = ()=>{frame.remove();rej(new Error('frame error'));};
+        document.body.appendChild(frame);
+      });
+    }
+
+    function enqueueSnap(t, imgEl, statusEl){
+      snapQueue.push({t,imgEl,statusEl});
+      runQueue();
+    }
+
+    async function runQueue(){
+      if(queueBusy) return; queueBusy = true;
+      while(snapQueue.length){
+        const {t,imgEl,statusEl} = snapQueue.shift();
+        statusEl.textContent = 'capturing…';
+        try{
+          const url = await generateSnap(t);
+          writeSnap(t,url); imgEl.src = url; imgEl.style.display='block';
+          statusEl.textContent = 'ready';
+        }catch{statusEl.textContent = 'unavailable';}
+      }
+      queueBusy = false;
+    }
+
+    function render(tokens){
+      const grid = document.getElementById('grid');
+      document.getElementById('countLabel').textContent = `${tokens.length} token${tokens.length===1?'':'s'} minted`;
+      if(!tokens.length){
+        grid.innerHTML='';
+        grid.insertAdjacentHTML('afterbegin',`<div class="empty-state" style="grid-column:1/-1;">
+          <svg width="64" height="72" viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5"/></svg>
+          <h3>No tokens yet</h3><p>Be the first to mint a SHIELDED token.</p>
+        </div>`);
+        return;
+      }
+      grid.innerHTML='';
+      tokens.forEach(t=>{
+        const card = document.createElement('article');
+        card.className = 'token-card';
+        card.innerHTML = `
+          <div class="token-thumb">
+            <div class="thumb-placeholder">
+              <svg width="40" height="46" viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5"/></svg>
+            </div>
+            <img style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" alt="${esc(t.artId)}" />
+            <div class="thumb-status">loading</div>
+          </div>
+          <div class="token-meta">
+            <div class="token-art-id">${esc(t.artId||'—')}</div>
+            <div class="token-id-row">
+              <span class="token-id-val mono">${esc(shortHash(t.tokenId))}</span>
+              <a class="token-link" href="/token/${encodeURIComponent(t.tokenId)}">View proof →</a>
+            </div>
+            <div class="token-date">${formatDate(t.mintedAt)}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+
+        const imgEl = card.querySelector('img');
+        const statusEl = card.querySelector('.thumb-status');
+        const cached = readSnap(t);
+        if(cached){ imgEl.src=cached; imgEl.style.display='block'; statusEl.textContent='ready'; }
+        else { enqueueSnap(t, imgEl, statusEl); }
+
+        card.addEventListener('click', e => {
+          if(!e.target.closest('a')) window.location.href = `/token/${encodeURIComponent(t.tokenId)}`;
+        });
+      });
+    }
+
+    fetch('/api/gallery/tokens')
+      .then(r=>r.json())
+      .then(d=>render(d.tokens||[]))
+      .catch(()=>{
+        document.getElementById('countLabel').textContent='Failed to load';
+        document.getElementById('grid').innerHTML='<div class="empty-state" style="grid-column:1/-1;"><h3>Error loading gallery</h3><p>Check server connection.</p></div>';
+      });
+  </script>
+</body>
+</html>

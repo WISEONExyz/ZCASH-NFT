@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIELDED — Token Proof</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --void:#080A0F;--void-2:#0D1018;--void-3:#12151E;
+      --gold:#F4B731;--gold-dim:#C4921F;
+      --frost:#E8EDF5;--slate:#6B7A99;--slate-2:#4A566E;
+      --success:#3DB87A;--line-2:rgba(232,237,245,0.06);--line:rgba(244,183,49,0.12);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{background:var(--void);color:var(--frost);font-family:'JetBrains Mono',monospace;min-height:100vh;display:grid;grid-template-columns:1fr 380px;}
+    .art-side{position:relative;background:#000;overflow:hidden;min-height:100vh;}
+    .art-frame{width:100%;height:100%;border:none;display:block;position:absolute;inset:0;}
+    .art-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:var(--void);z-index:1;}
+    .art-loading svg{animation:breathe 3s ease-in-out infinite;}
+    @keyframes breathe{0%,100%{opacity:.3;transform:scale(1)}50%{opacity:.6;transform:scale(1.04)}}
+    .art-loading p{font-size:.7rem;color:var(--slate);letter-spacing:.12em;text-transform:uppercase;}
+    .proof-side{background:var(--void-2);border-left:1px solid var(--line-2);display:flex;flex-direction:column;height:100vh;overflow-y:auto;position:sticky;top:0;}
+    .proof-top{padding:1.5rem 1.5rem 1rem;border-bottom:1px solid var(--line-2);}
+    .proof-back{display:inline-flex;align-items:center;gap:6px;font-size:.68rem;color:var(--slate);text-decoration:none;letter-spacing:.06em;text-transform:uppercase;margin-bottom:1rem;transition:color 150ms;}
+    .proof-back:hover{color:var(--gold);}
+    .proof-back svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;}
+    .proof-eyebrow{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:.4rem;}
+    .proof-art-id{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--frost);line-height:1;}
+    .proof-body{padding:1.25rem 1.5rem;flex:1;}
+    .cert-block{background:var(--void-3);border:1px solid var(--line-2);border-radius:8px;overflow:hidden;margin-bottom:1rem;}
+    .cert-block-header{padding:.7rem 1rem;border-bottom:1px solid var(--line-2);display:flex;align-items:center;justify-content:space-between;}
+    .cert-block-label{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--slate);}
+    .cert-valid{display:inline-flex;align-items:center;gap:5px;font-size:.62rem;color:var(--success);letter-spacing:.06em;text-transform:uppercase;}
+    .cert-valid::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--success);box-shadow:0 0 6px var(--success);}
+    .cert-rows{padding:.5rem 0;}
+    .cert-row{display:grid;grid-template-columns:110px 1fr;gap:.5rem;padding:.45rem 1rem;border-bottom:1px solid rgba(232,237,245,0.04);}
+    .cert-row:last-child{border-bottom:none;}
+    .cert-key{font-size:.63rem;color:var(--slate);letter-spacing:.06em;text-transform:uppercase;padding-top:2px;}
+    .cert-val{font-size:.72rem;color:var(--frost);word-break:break-all;line-height:1.6;}
+    .cert-val.mono{font-size:.65rem;color:var(--slate);}
+    .cert-val.gold{color:var(--gold);}
+    .sig-block{background:var(--void);border:1px solid var(--line);border-radius:6px;padding:.85rem 1rem;margin-bottom:1rem;}
+    .sig-label{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.4rem;}
+    .sig-val{font-size:.6rem;color:var(--slate-2);word-break:break-all;line-height:1.7;}
+    .proof-actions{padding:1rem 1.5rem 1.5rem;border-top:1px solid var(--line-2);display:flex;flex-direction:column;gap:.6rem;}
+    .btn-action{display:flex;align-items:center;gap:8px;padding:.7rem 1rem;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;border:none;transition:background 150ms,color 150ms;width:100%;}
+    .btn-action svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+    .btn-action-primary{background:var(--gold);color:var(--void);}
+    .btn-action-primary:hover{background:#ffc843;}
+    .btn-action-ghost{background:var(--void-3);color:var(--slate);border:1px solid var(--line-2);}
+    .btn-action-ghost:hover{color:var(--frost);border-color:rgba(232,237,245,0.12);}
+    .not-found{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:1rem;}
+    .not-found svg{opacity:.15;}
+    .not-found h2{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700;color:var(--frost);}
+    .not-found p{font-size:.75rem;color:var(--slate);}
+    .not-found a{color:var(--gold);text-decoration:none;font-size:.75rem;}
+    @media(max-width:900px){body{grid-template-columns:1fr;grid-template-rows:50vh auto;}
+    .art-side{min-height:50vh;height:50vh;}
+    .proof-side{height:auto;position:static;}}
+  </style>
+</head>
+<body>
+  <section class="art-side" id="artSide">
+    <div class="art-loading" id="artLoading">
+      <svg width="56" height="64" viewBox="0 0 36 40" fill="none">
+        <path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5" fill="rgba(244,183,49,0.06)"/>
+        <path d="M12 20L16 24L24 16" stroke="#F4B731" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p>Rendering artwork…</p>
+    </div>
+  </section>
+
+  <aside class="proof-side" id="proofSide">
+    <div class="proof-top">
+      <a href="/gallery.html" class="proof-back">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        Gallery
+      </a>
+      <div class="proof-eyebrow">SHIELDED</div>
+      <div class="proof-art-id" id="proofArtId">Loading…</div>
+    </div>
+    <div class="proof-body" id="proofBody"></div>
+    <div class="proof-actions" id="proofActions" style="display:none;">
+      <a href="/marketplace.html" class="btn-action btn-action-primary">
+        <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+        Marketplace
+      </a>
+      <button class="btn-action btn-action-ghost" id="copyBtn">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy proof JSON
+      </button>
+    </div>
+  </aside>
+
+  <script>
+    function esc(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+    function shortHash(v,n=14){if(!v)return'—';if(v.length<=n*2)return v;return v.slice(0,n)+'…'+v.slice(-8);}
+    function fmt(v){if(!v)return'—';const d=new Date(v);if(isNaN(d))return v;return d.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+    function normUrl(u){if(!u||typeof u!=='string')return null;if(u.startsWith('ipfs://'))return 'https://ipfs.io/ipfs/'+u.replace('ipfs://','');if(u.startsWith('http')||u.startsWith('/'))return u;return null;}
+
+    const tokenId=window.location.pathname.split('/').filter(Boolean).pop();
+    let proofData=null;
+
+    function renderArt(data){
+      const m=data.metadata||{};
+      const base=normUrl(m.viewerUrl);
+      if(!base)return;
+      const src=`${base}?seed=${encodeURIComponent(m.seed||data.tokenId||'')}&statement=${encodeURIComponent(m.statement||'')}&mintWord=${encodeURIComponent(m.mintWord||'')}`;
+      const frame=document.createElement('iframe');
+      frame.className='art-frame';
+      frame.src=src;
+      frame.loading='lazy';
+      frame.referrerPolicy='no-referrer';
+      frame.title=data.artId||data.tokenId;
+      frame.onload=()=>{document.getElementById('artLoading').style.display='none';};
+      document.getElementById('artSide').appendChild(frame);
+    }
+
+    function renderProof(data){
+      document.getElementById('proofArtId').textContent=data.artId||data.tokenId||'—';
+      document.title='SHIELDED — '+(data.artId||data.tokenId);
+      const m=data.metadata||{};
+      document.getElementById('proofBody').innerHTML=`
+        <div class="cert-block">
+          <div class="cert-block-header">
+            <span class="cert-block-label">Mint Certificate</span>
+            <span class="cert-valid">Verified</span>
+          </div>
+          <div class="cert-rows">
+            <div class="cert-row"><span class="cert-key">Token ID</span><span class="cert-val mono">${esc(data.tokenId||'—')}</span></div>
+            <div class="cert-row"><span class="cert-key">Art ID</span><span class="cert-val gold">${esc(data.artId||'—')}</span></div>
+            <div class="cert-row"><span class="cert-key">Minted</span><span class="cert-val">${esc(fmt(data.mintedAt))}</span></div>
+            <div class="cert-row"><span class="cert-key">Tx ID</span><span class="cert-val mono">${esc(shortHash(data.txHash))}</span></div>
+          </div>
+        </div>
+        <div class="cert-block">
+          <div class="cert-block-header"><span class="cert-block-label">Metadata</span></div>
+          <div class="cert-rows">
+            <div class="cert-row"><span class="cert-key">Seed</span><span class="cert-val mono">${esc(shortHash(m.seed||'—',16))}</span></div>
+            <div class="cert-row"><span class="cert-key">Mint word</span><span class="cert-val">${esc(m.mintWord||'—')}</span></div>
+            <div class="cert-row"><span class="cert-key">Statement</span><span class="cert-val">${esc(m.statement||'—')}</span></div>
+            <div class="cert-row"><span class="cert-key">Title</span><span class="cert-val">${esc(m.title||'—')}</span></div>
+          </div>
+        </div>
+        ${data.certSig?`<div class="sig-block"><div class="sig-label">Platform signature</div><div class="sig-val">${esc(data.certSig)}</div></div>`:''}
+      `;
+      document.getElementById('proofActions').style.display='flex';
+    }
+
+    function renderNotFound(){
+      document.body.innerHTML=`<div class="not-found">
+        <svg width="56" height="64" viewBox="0 0 36 40" fill="none"><path d="M18 2L32 8V20C32 28.837 25.837 36.837 18 38C10.163 36.837 4 28.837 4 20V8L18 2Z" stroke="#F4B731" stroke-width="1.5"/></svg>
+        <h2>Token not found</h2><p>This token doesn't exist or hasn't been minted yet.</p>
+        <a href="/gallery.html">← Back to gallery</a>
+      </div>`;
+    }
+
+    document.getElementById('copyBtn')?.addEventListener('click',()=>{
+      if(!proofData)return;
+      navigator.clipboard.writeText(JSON.stringify(proofData,null,2)).then(()=>{
+        const b=document.getElementById('copyBtn');
+        const o=b.innerHTML;
+        b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Copied';
+        b.style.color='var(--success)';
+        setTimeout(()=>{b.innerHTML=o;b.style.color='';},2000);
+      });
+    });
+
+    if(!tokenId||tokenId==='token.html'){renderNotFound();}
+    else{
+      fetch('/api/tokens/'+encodeURIComponent(tokenId)+'/proof')
+        .then(r=>{if(!r.ok)throw new Error('not found');return r.json();})
+        .then(d=>{proofData=d;renderArt(d);renderProof(d);})
+        .catch(renderNotFound);
+    }
+  </script>
+</body>
+</html>
